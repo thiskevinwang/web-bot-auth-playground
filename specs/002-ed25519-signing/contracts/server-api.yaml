@@ -1,0 +1,248 @@
+openapi: 3.0.3
+info:
+  title: RFC9421 HTTP Message Signatures API (Ed25519)
+  description: |
+    HTTP server that verifies Ed25519-signed requests per RFC9421.
+    
+    **Authentication**: All endpoints (except /health) require Ed25519 signature validation.
+    
+    **Signature Headers**:
+    - `Signature-Input`: Metadata about the signature (algorithm=ed25519, covered components, timestamp)
+    - `Signature`: Base64-encoded Ed25519 signature of the signature base
+    - `Content-Digest`: SHA-256 hash of request body (required for POST requests)
+    
+    **Changes from HMAC-SHA256 version**:
+    - Algorithm identifier: "hmac-sha256" → "ed25519"
+    - Signature length: 44 chars → 88 chars (64 bytes Ed25519 signature)
+    - Authentication: Symmetric shared secret → Asymmetric public key verification
+  version: 2.0.0
+  contact:
+    name: API Support
+servers:
+  - url: http://localhost:3000
+    description: Development server
+
+components:
+  securitySchemes:
+    Ed25519Signature:
+      type: apiKey
+      in: header
+      name: Signature
+      description: |
+        RFC9421 HTTP Message Signatures using Ed25519.
+        
+        **Required Headers**:
+        1. `Signature-Input`: sig1=("@method" "@path" "@authority" ["content-digest"]);created=<unix-timestamp>;keyid="<key-id>";alg="ed25519"
+        2. `Signature`: sig1=:<base64-encoded-ed25519-signature>:
+        3. `Content-Digest`: sha-256=<base64-hash> (if request has body)
+        
+        **Signature Base Construction** (RFC9421 Section 2.5):
+        ```
+        "@method": <HTTP-METHOD>
+        "@path": <REQUEST-PATH>
+        "@authority": <HOST:PORT>
+        ["content-digest": <SHA256-HASH>]  # If body present
+        "@signature-params": (<covered-components>);created=<timestamp>;keyid="<id>";alg="ed25519"
+        ```
+        
+        **Signing Process**:
+        1. Build signature base from request components
+        2. Sign with Ed25519 private key: crypto.sign(null, signatureBase, privateKey)
+        3. Encode signature as base64
+        4. Add Signature and Signature-Input headers to request
+        
+        **Server Verification**:
+        1. Parse Signature-Input and Signature headers
+        2. Rebuild signature base from request
+        3. Verify with Ed25519 public key: crypto.verify(null, signatureBase, publicKey, signature)
+        4. Reject if invalid/missing
+
+  responses:
+    UnauthorizedError:
+      description: Signature validation failed
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                enum:
+                  - Missing Signature or Signature-Input header
+                  - Unsupported algorithm
+                  - Invalid signature
+                  - Signature verification failed
+              details:
+                type: string
+                description: Additional error context
+          examples:
+            missingHeaders:
+              value:
+                error: "Missing Signature or Signature-Input header"
+            unsupportedAlgorithm:
+              value:
+                error: "Unsupported algorithm"
+                details: "Only ed25519 is supported"
+            invalidSignature:
+              value:
+                error: "Invalid signature"
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns server status. Does not require signature authentication.
+      operationId: getHealth
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                  timestamp:
+                    type: string
+                    format: date-time
+                    description: ISO 8601 timestamp
+              example:
+                status: ok
+                timestamp: "2025-10-03T12:00:00.000Z"
+
+  /api/echo:
+    get:
+      summary: Echo endpoint with signature verification
+      description: |
+        Returns the authenticated request details.
+        Requires valid Ed25519 signature in Signature and Signature-Input headers.
+      operationId: getEcho
+      tags:
+        - API
+      security:
+        - Ed25519Signature: []
+      parameters:
+        - name: Signature-Input
+          in: header
+          required: true
+          schema:
+            type: string
+          example: 'sig1=("@method" "@path" "@authority");created=1696348800;keyid="client-key-001";alg="ed25519"'
+        - name: Signature
+          in: header
+          required: true
+          schema:
+            type: string
+          description: Base64-encoded Ed25519 signature (88 characters)
+          example: 'sig1=:dGhpcyBpcyBhIDY0LWJ5dGUgRWQyNTUxOSBzaWduYXR1cmUgaW4gYmFzZTY0IGVuY29kaW5nIHdoaWNoIGlzIDg4IGNoYXJhY3RlcnMgbG9uZw==:'
+      responses:
+        '200':
+          description: Request authenticated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  authenticated:
+                    type: boolean
+                  timestamp:
+                    type: string
+                    format: date-time
+              example:
+                message: "Request verified with Ed25519 signature"
+                authenticated: true
+                timestamp: "2025-10-03T12:00:00.000Z"
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/verify:
+    post:
+      summary: Verify endpoint with request body
+      description: |
+        Accepts JSON body and returns it with authentication confirmation.
+        Requires valid Ed25519 signature covering @method, @path, @authority, and content-digest.
+      operationId: postVerify
+      tags:
+        - API
+      security:
+        - Ed25519Signature: []
+      parameters:
+        - name: Signature-Input
+          in: header
+          required: true
+          schema:
+            type: string
+          example: 'sig1=("@method" "@path" "@authority" "content-digest");created=1696348800;keyid="client-key-001";alg="ed25519"'
+        - name: Signature
+          in: header
+          required: true
+          schema:
+            type: string
+          description: Base64-encoded Ed25519 signature (88 characters)
+          example: 'sig1=:YW5vdGhlciA2NC1ieXRlIEVkMjU1MTkgc2lnbmF0dXJlIGluIGJhc2U2NCBmb3JtYXQgd2l0aCA4OCBjaGFyYWN0ZXJzIGxvbmdlcnI=:'
+        - name: Content-Digest
+          in: header
+          required: true
+          schema:
+            type: string
+          description: SHA-256 hash of request body
+          example: 'sha-256=X48E9qOokqqrvdts8nOJRJN3OWDUoyWxBf7kbu9DBPE='
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+            example:
+              message: "Hello, RFC9421!"
+              data:
+                key: "value"
+      responses:
+        '200':
+          description: Request body received and authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  received:
+                    type: object
+                    description: Echo of the received request body
+                  authenticated:
+                    type: boolean
+                  timestamp:
+                    type: string
+                    format: date-time
+              example:
+                received:
+                  message: "Hello, RFC9421!"
+                  data:
+                    key: "value"
+                authenticated: true
+                timestamp: "2025-10-03T12:00:00.000Z"
+        '400':
+          description: Invalid request body or Content-Digest mismatch
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+              example:
+                error: "Content-Digest does not match request body"
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+tags:
+  - name: Health
+    description: Health check and monitoring endpoints
+  - name: API
+    description: Ed25519-authenticated API endpoints

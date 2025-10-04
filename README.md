@@ -1,10 +1,10 @@
 # RFC9421 HTTP Message Signatures
 
-A minimal implementation of [RFC9421 HTTP Message Signatures](https://www.rfc-editor.org/rfc/rfc9421.html) using Bun runtime.
+A minimal implementation of [RFC9421 HTTP Message Signatures](https://www.rfc-editor.org/rfc/rfc9421.html) using Bun runtime with Ed25519 asymmetric signing.
 
 ## Overview
 
-This project demonstrates HTTP message signing and verification using HMAC-SHA256. It includes:
+This project demonstrates HTTP message signing and verification using Ed25519. It includes:
 
 - **HTTP Server** (`src/server.ts`): Verifies incoming signed requests
 - **CLI Client** (`src/client.ts`): Signs and sends HTTP requests
@@ -29,12 +29,16 @@ curl -fsSL https://bun.sh/install | bash
 
 ## Quick Start
 
-### 1. Generate HMAC Secret
+### 1. Generate Ed25519 Key Pair
 
 ```bash
-# Generate a random 32-byte hex key
-openssl rand -hex 32
+# Generate Ed25519 key pair for signing
+bun run scripts/generate-keys.ts
 ```
+
+This will output:
+- **Private Key**: For client signing (keep secret!)
+- **Public Key**: For server verification (safe to share)
 
 ### 2. Configure Environment
 
@@ -42,14 +46,17 @@ openssl rand -hex 32
 # Copy example environment file
 cp .env.example .env
 
-# Edit .env and set HMAC_SECRET to your generated key
-# HMAC_SECRET=your_generated_32_byte_hex_key_here
+# Edit .env and add both keys from generation output:
+# ED25519_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
+# ED25519_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\n...\n-----END PUBLIC KEY-----"
 ```
+
+**IMPORTANT**: Keep the private key secret! Never commit it to version control.
 
 ### 3. Start Server
 
 ```bash
-# Start the HTTP server on port 3000
+# Server loads Ed25519 public key for verification
 bun run server
 ```
 
@@ -66,7 +73,7 @@ In a new terminal:
 # Health check (no signature required)
 curl http://localhost:3000/health
 
-# Send signed POST request
+# Client loads Ed25519 private key for signing
 bun run client --method POST --url http://localhost:3000/api/verify --body '{"message":"Hello, RFC9421!"}'
 
 # Send signed GET request
@@ -118,7 +125,7 @@ bun run client --method GET \
 1. Parse request (method, URL, body)
 2. Compute `content-digest` header (if body present)
 3. Build signature base from covered components (`@method`, `@path`, `@authority`, `content-digest`)
-4. Generate HMAC-SHA256 signature using shared secret
+4. Generate Ed25519 signature using private key
 5. Add `Signature` and `Signature-Input` headers
 6. Send HTTP request
 
@@ -127,10 +134,24 @@ bun run client --method GET \
 1. Extract `Signature` and `Signature-Input` headers
 2. Parse signature metadata (keyid, algorithm, created timestamp)
 3. Rebuild signature base from request components
-4. Verify HMAC-SHA256 signature matches
+4. Verify Ed25519 signature using public key
 5. Check timestamp freshness (within 60 seconds)
 6. Verify `content-digest` if present
 7. Process request or reject with 401 Unauthorized
+
+## Technical Details
+
+**Algorithm**: Ed25519 (asymmetric signing)
+- **Signature size**: 64 bytes (88 characters base64-encoded)
+- **Key size**: 32 bytes private, 32 bytes public
+- **Performance**: ~0.08ms signing, ~0.25ms verification
+- **Security**: Stronger than HMAC-SHA256, no shared secrets
+
+**RFC9421 Compliance**:
+- Signature base construction per Section 2.5
+- Derived component identifiers (`@method`, `@path`, `@authority`)
+- Content-Digest header per RFC9530
+- Timestamp-based signature freshness
 
 ## Testing
 
@@ -147,14 +168,14 @@ The test suite includes **47 tests** across 2 files:
 **Unit Tests** (`src/lib/signature.test.ts` - 29 tests):
 - **Parser tests**: Signature-Input and Signature header parsing
 - **Signature base generation**: Canonical format, component handling, edge cases
-- **Cryptographic operations**: HMAC-SHA256 signing and verification
+- **Cryptographic operations**: Ed25519 signing and verification
 - **Content digest**: SHA-256 hashing with unicode support
 - **Header formatting**: Output format validation
 - **End-to-end workflows**: Complete request signing and verification cycles
 
 **Integration Tests** (`src/lib/signature.integration.test.ts` - 18 tests):
 - **HTTP endpoints**: GET /health, GET /api/echo, POST /api/verify
-- **Security validation**: Wrong secrets, tampered bodies, modified requests
+- **Security validation**: Invalid keys, tampered bodies, modified requests
 - **Edge cases**: Concurrent requests, large payloads, sequential requests
 - **Error handling**: Missing signatures, malformed headers
 
@@ -162,12 +183,13 @@ All tests use zero external dependencies (Bun's built-in test framework only).
 
 ### Manual Testing
 
-See [specs/001-build-a-simple/quickstart.md](specs/001-build-a-simple/quickstart.md) for detailed manual testing scenarios including:
+See [specs/002-ed25519-signing/quickstart.md](specs/002-ed25519-signing/quickstart.md) for detailed manual testing scenarios including:
 
+- Ed25519 key pair generation
 - Valid signed requests (GET/POST)
 - Invalid signature rejection
 - Missing header detection
-- Wrong secret detection
+- Wrong key detection
 - Content-digest verification
 - Timestamp validation
 

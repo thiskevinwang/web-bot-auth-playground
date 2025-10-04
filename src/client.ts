@@ -1,6 +1,6 @@
 /**
  * RFC9421 HTTP Message Signatures - Client
- * Signs and sends HTTP requests with HMAC-SHA256 signatures
+ * Signs and sends HTTP requests with Ed25519 signatures
  */
 
 import {
@@ -10,18 +10,29 @@ import {
   formatSignatureHeaders,
   type SignatureInput,
 } from "./lib/signature";
+import { createPrivateKey, KeyObject } from "crypto";
 
-// Load shared secret from environment
-const HMAC_SECRET = Bun.env.HMAC_SECRET;
+// Load Ed25519 private key from environment
+const ED25519_PRIVATE_KEY = Bun.env.ED25519_PRIVATE_KEY;
 
-if (!HMAC_SECRET) {
-  console.error("ERROR: HMAC_SECRET environment variable not set");
-  console.error("Generate with: openssl rand -hex 32");
-  console.error("Set in .env file or export HMAC_SECRET=<your-key>");
+if (!ED25519_PRIVATE_KEY) {
+  console.error("ERROR: ED25519_PRIVATE_KEY environment variable not set");
+  console.error("Generate with: bun run scripts/generate-keys.ts");
+  console.error("Set in .env file or export ED25519_PRIVATE_KEY=<your-key>");
   process.exit(1);
 }
 
-const secret = Buffer.from(HMAC_SECRET, "hex");
+let privateKey: KeyObject;
+try {
+  privateKey = createPrivateKey(ED25519_PRIVATE_KEY);
+  if (privateKey.asymmetricKeyType !== "ed25519") {
+    throw new Error("Key must be Ed25519 type");
+  }
+} catch (error) {
+  console.error("ERROR: Invalid Ed25519 private key format");
+  console.error(error instanceof Error ? error.message : "Unknown error");
+  process.exit(1);
+}
 
 /**
  * Parse command line arguments
@@ -94,8 +105,8 @@ async function sendSignedRequest(
 
     // Create signature input metadata
     const signatureInput: SignatureInput = {
-      keyid: "shared-key",
-      algorithm: "hmac-sha256",
+      keyid: "client-key-001",
+      algorithm: "ed25519",
       created: Math.floor(Date.now() / 1000), // Unix timestamp in seconds
       coveredComponents,
     };
@@ -115,8 +126,8 @@ async function sendSignedRequest(
       signatureInput
     );
 
-    // Generate signature
-    const signatureBase64 = signRequest(signatureBase, secret);
+    // Generate signature with Ed25519 private key
+    const signatureBase64 = signRequest(signatureBase, privateKey);
 
     // Format signature headers
     const signatureHeaders = formatSignatureHeaders(

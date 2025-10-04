@@ -1,10 +1,11 @@
 {
   "name": "rfc9421-http-signatures",
-  "version": "1.0.0",
-  "description": "RFC9421 HTTP Message Signatures implementation with Bun - zero dependencies, HMAC-SHA256 signing and verification",
+  "version": "2.0.0",
+  "description": "RFC9421 HTTP Message Signatures implementation with Bun - zero dependencies, Ed25519 signing and verification",
   "scripts": {
     "server": "bun run src/server.ts",
     "client": "bun run src/client.ts",
+    "generate-keys": "bun run scripts/generate-keys.ts",
     "test": "bun test"
   },
   "type": "module",
@@ -14,7 +15,8 @@
   "keywords": [
     "rfc9421",
     "http-signatures",
-    "hmac",
+    "ed25519",
+    "asymmetric",
     "authentication",
     "bun"
   ],

@@ -1,10 +1,10 @@
 /**
  * RFC9421 HTTP Message Signatures - Core Library
- * Implements HMAC-SHA256 signing and verification for HTTP requests
+ * Implements Ed25519 signing and verification for HTTP requests
  * Zero dependencies - uses Bun built-in crypto module
  */
 
-import { createHmac, createHash } from "crypto";
+import { createHash, sign, verify, KeyObject } from "crypto";
 
 /**
  * SignatureInput represents metadata from the Signature-Input header
@@ -106,26 +106,28 @@ export function buildSignatureBase(
 }
 
 /**
- * Generate HMAC-SHA256 signature from signature base
- * Returns base64-encoded signature
+ * Generate Ed25519 signature from signature base
+ * Returns base64-encoded signature (64 bytes)
  */
-export function signRequest(signatureBase: string, secret: Buffer): string {
-  const hmac = createHmac("sha256", secret);
-  hmac.update(signatureBase);
-  return hmac.digest("base64");
+export function signRequest(
+  signatureBase: string,
+  privateKey: KeyObject
+): string {
+  const signatureBuffer = sign(null, Buffer.from(signatureBase), privateKey);
+  return signatureBuffer.toString("base64");
 }
 
 /**
- * Verify HMAC-SHA256 signature matches expected signature
+ * Verify Ed25519 signature matches expected signature
  * Returns true if valid, false otherwise
  */
 export function verifySignature(
   signatureBase: string,
   receivedSignature: string,
-  secret: Buffer
+  publicKey: KeyObject
 ): boolean {
-  const expectedSignature = signRequest(signatureBase, secret);
-  return expectedSignature === receivedSignature;
+  const signatureBuffer = Buffer.from(receivedSignature, "base64");
+  return verify(null, Buffer.from(signatureBase), publicKey, signatureBuffer);
 }
 
 /**

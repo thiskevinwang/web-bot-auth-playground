@@ -1,6 +1,6 @@
 /**
  * RFC9421 HTTP Message Signatures - Server
- * Verifies incoming HTTP requests with HMAC-SHA256 signatures
+ * Verifies incoming HTTP requests with Ed25519 signatures
  */
 
 import {
@@ -9,18 +9,29 @@ import {
   buildSignatureBase,
   verifySignature,
 } from "./lib/signature";
+import { createPublicKey, KeyObject } from "crypto";
 
-// Load shared secret from environment
-const HMAC_SECRET = Bun.env.HMAC_SECRET;
+// Load Ed25519 public key from environment
+const ED25519_PUBLIC_KEY = Bun.env.ED25519_PUBLIC_KEY;
 
-if (!HMAC_SECRET) {
-  console.error("ERROR: HMAC_SECRET environment variable not set");
-  console.error("Generate with: openssl rand -hex 32");
-  console.error("Set in .env file or export HMAC_SECRET=<your-key>");
+if (!ED25519_PUBLIC_KEY) {
+  console.error("ERROR: ED25519_PUBLIC_KEY environment variable not set");
+  console.error("Generate with: bun run scripts/generate-keys.ts");
+  console.error("Copy public key from generation output");
   process.exit(1);
 }
 
-const secret = Buffer.from(HMAC_SECRET, "hex");
+let publicKey: KeyObject;
+try {
+  publicKey = createPublicKey(ED25519_PUBLIC_KEY);
+  if (publicKey.asymmetricKeyType !== "ed25519") {
+    throw new Error("Key must be Ed25519 type");
+  }
+} catch (error) {
+  console.error("ERROR: Invalid Ed25519 public key format");
+  console.error(error instanceof Error ? error.message : "Unknown error");
+  process.exit(1);
+}
 
 /**
  * Verify HTTP Message Signature
@@ -47,8 +58,11 @@ function verifyRequestSignature(req: Request): {
     const receivedSignature = parseSignature(signatureHeader);
 
     // Validate algorithm
-    if (signatureInput.algorithm !== "hmac-sha256") {
-      return { valid: false, error: "Unsupported algorithm" };
+    if (signatureInput.algorithm !== "ed25519") {
+      return {
+        valid: false,
+        error: "Unsupported algorithm (only ed25519 supported)",
+      };
     }
 
     // Extract request components
@@ -72,8 +86,12 @@ function verifyRequestSignature(req: Request): {
       signatureInput
     );
 
-    // Verify signature
-    const isValid = verifySignature(signatureBase, receivedSignature, secret);
+    // Verify signature with Ed25519 public key
+    const isValid = verifySignature(
+      signatureBase,
+      receivedSignature,
+      publicKey
+    );
 
     return { valid: isValid, error: isValid ? undefined : "Invalid signature" };
   } catch (error) {
