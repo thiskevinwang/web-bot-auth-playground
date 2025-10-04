@@ -1,0 +1,22 @@
+{
+  "name": "rfc9421-http-signatures",
+  "version": "1.0.0",
+  "description": "RFC9421 HTTP Message Signatures implementation with Bun - zero dependencies, HMAC-SHA256 signing and verification",
+  "scripts": {
+    "server": "bun run src/server.ts",
+    "client": "bun run src/client.ts"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "keywords": [
+    "rfc9421",
+    "http-signatures",
+    "hmac",
+    "authentication",
+    "bun"
+  ],
+  "author": "",
+  "license": "MIT"
+}

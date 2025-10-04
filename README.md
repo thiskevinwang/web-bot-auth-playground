@@ -1,0 +1,189 @@
+# RFC9421 HTTP Message Signatures
+
+A minimal implementation of [RFC9421 HTTP Message Signatures](https://www.rfc-editor.org/rfc/rfc9421.html) using Bun runtime.
+
+## Overview
+
+This project demonstrates HTTP message signing and verification using HMAC-SHA256. It includes:
+
+- **HTTP Server** (`src/server.ts`): Verifies incoming signed requests
+- **CLI Client** (`src/client.ts`): Signs and sends HTTP requests
+- **Signature Library** (`src/lib/signature.ts`): Core RFC9421 implementation
+
+## Constitution Principles
+
+This project adheres to strict governance principles:
+
+1. **Radical Simplicity**: Zero external dependencies, flat structure, single-purpose files
+2. **Modern Stack**: Bun 1.1+, TypeScript 5.3+, ESNext features
+3. **Ship Fast**: Manual testing, prototypes over abstractions, speed-first development
+
+## Prerequisites
+
+- [Bun](https://bun.sh) v1.1 or later
+
+Install Bun:
+```bash
+curl -fsSL https://bun.sh/install | bash
+```
+
+## Quick Start
+
+### 1. Generate HMAC Secret
+
+```bash
+# Generate a random 32-byte hex key
+openssl rand -hex 32
+```
+
+### 2. Configure Environment
+
+```bash
+# Copy example environment file
+cp .env.example .env
+
+# Edit .env and set HMAC_SECRET to your generated key
+# HMAC_SECRET=your_generated_32_byte_hex_key_here
+```
+
+### 3. Start Server
+
+```bash
+# Start the HTTP server on port 3000
+bun run server
+```
+
+Server will listen on `http://localhost:3000` with endpoints:
+- `GET /health` - Health check (no signature required)
+- `POST /api/verify` - Echo request with signature verification
+- `GET /api/echo` - Echo request with signature verification
+
+### 4. Send Signed Requests
+
+In a new terminal:
+
+```bash
+# Health check (no signature required)
+curl http://localhost:3000/health
+
+# Send signed POST request
+bun run client --method POST --url http://localhost:3000/api/verify --body '{"message":"Hello, RFC9421!"}'
+
+# Send signed GET request
+bun run client --method GET --url http://localhost:3000/api/echo
+
+# Verbose mode (show detailed request/response info)
+bun run client --method GET --url http://localhost:3000/api/echo --verbose
+```
+
+## Client Usage
+
+The client CLI supports the following flags:
+
+```bash
+bun run client [options]
+
+Options:
+  --method <GET|POST>    HTTP method (required)
+  --url <URL>            Target URL (required)
+  --body <JSON>          Request body for POST (optional)
+  --verbose              Show detailed request/response info (optional)
+```
+
+### Examples
+
+**Simple GET request:**
+```bash
+bun run client --method GET --url http://localhost:3000/api/echo
+```
+
+**POST with JSON body:**
+```bash
+bun run client --method POST \
+  --url http://localhost:3000/api/verify \
+  --body '{"user":"alice","action":"login"}'
+```
+
+**Verbose output:**
+```bash
+bun run client --method GET \
+  --url http://localhost:3000/api/echo \
+  --verbose
+```
+
+## How It Works
+
+### Signature Generation (Client)
+
+1. Parse request (method, URL, body)
+2. Compute `content-digest` header (if body present)
+3. Build signature base from covered components (`@method`, `@path`, `@authority`, `content-digest`)
+4. Generate HMAC-SHA256 signature using shared secret
+5. Add `Signature` and `Signature-Input` headers
+6. Send HTTP request
+
+### Signature Verification (Server)
+
+1. Extract `Signature` and `Signature-Input` headers
+2. Parse signature metadata (keyid, algorithm, created timestamp)
+3. Rebuild signature base from request components
+4. Verify HMAC-SHA256 signature matches
+5. Check timestamp freshness (within 60 seconds)
+6. Verify `content-digest` if present
+7. Process request or reject with 401 Unauthorized
+
+## Testing
+
+See [specs/001-build-a-simple/quickstart.md](specs/001-build-a-simple/quickstart.md) for detailed manual testing scenarios including:
+
+- Valid signed requests (GET/POST)
+- Invalid signature rejection
+- Missing header detection
+- Wrong secret detection
+- Content-digest verification
+- Timestamp validation
+
+## Project Structure
+
+```
+.
+├── src/
+│   ├── lib/
+│   │   └── signature.ts      # RFC9421 signing/verification library
+│   ├── server.ts              # HTTP server with signature verification
+│   └── client.ts              # CLI client for signing requests
+├── specs/
+│   └── 001-build-a-simple/    # Feature specification and planning
+├── .env.example               # Environment variable template
+├── package.json               # Bun project configuration
+├── tsconfig.json              # TypeScript configuration
+└── README.md                  # This file
+```
+
+## Performance
+
+- Signature generation: <10ms
+- Signature verification: <50ms
+
+## Security Considerations
+
+- **Shared Secret**: Keep `HMAC_SECRET` secure and never commit it to version control
+- **Timestamp Window**: Signatures expire after 60 seconds to prevent replay attacks
+- **Content Integrity**: `content-digest` ensures request body hasn't been tampered with
+- **Algorithm**: HMAC-SHA256 provides cryptographic integrity without key distribution complexity
+
+## RFC9421 Compliance
+
+This implementation covers:
+
+- ✅ HMAC-SHA256 signature algorithm
+- ✅ Derived component identifiers (`@method`, `@path`, `@authority`)
+- ✅ HTTP field identifiers (`content-digest`)
+- ✅ Signature metadata (`keyid`, `algorithm`, `created`)
+- ✅ Signature base generation and canonicalization
+- ✅ Signature verification with timestamp validation
+- ⚠️ Minimal implementation (does not include RSA/Ed25519, `@query-param`, `@request-target`, etc.)
+
+## License
+
+MIT

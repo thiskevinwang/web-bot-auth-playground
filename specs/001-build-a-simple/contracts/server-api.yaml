@@ -1,0 +1,207 @@
+openapi: 3.1.0
+info:
+  title: RFC9421 HTTP Message Signatures - Server API
+  version: 1.0.0
+  description: |
+    Simple HTTP server that verifies RFC9421 HTTP Message Signatures using HMAC-SHA256.
+    All requests must include valid Signature and Signature-Input headers.
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+
+paths:
+  /api/verify:
+    post:
+      summary: Verify signed request
+      description: |
+        Test endpoint that verifies the HTTP message signature and returns success/failure.
+        This is the primary endpoint for testing signature verification.
+      
+      parameters:
+        - name: Signature-Input
+          in: header
+          required: true
+          schema:
+            type: string
+          description: |
+            RFC9421 Signature-Input header containing signature metadata.
+            Format: sig1=("@method" "@path" "@authority" "content-digest");created=1696348800;keyid="shared-key";alg="hmac-sha256"
+          example: 'sig1=("@method" "@path" "@authority" "content-digest");created=1696348800;keyid="shared-key";alg="hmac-sha256"'
+        
+        - name: Signature
+          in: header
+          required: true
+          schema:
+            type: string
+          description: |
+            RFC9421 Signature header containing base64-encoded HMAC-SHA256 signature.
+            Format: sig1=:base64bytes=:
+          example: 'sig1=:X48E9qOokqqrvdts8nOJRJN3OWDUoyWxBf7kbu9DBPE=:'
+        
+        - name: Content-Digest
+          in: header
+          required: true
+          schema:
+            type: string
+          description: |
+            SHA-256 hash of request body (required for POST with body).
+            Format: sha-256=base64hash
+          example: 'sha-256=X48E9qOokqqrvdts8nOJRJN3OWDUoyWxBf7kbu9DBPE='
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                  description: Test message payload
+              example:
+                message: "Hello, RFC9421!"
+
+      responses:
+        '200':
+          description: Signature verified successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "success"
+                  message:
+                    type: string
+                    example: "Signature verified"
+                  verified_at:
+                    type: string
+                    format: date-time
+                    example: "2025-10-03T12:00:00Z"
+
+        '400':
+          description: Bad request - malformed signature headers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "error"
+                  message:
+                    type: string
+                    example: "Malformed Signature-Input header"
+
+        '401':
+          description: Unauthorized - invalid or missing signature
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "error"
+                  message:
+                    type: string
+                    example: "Invalid signature"
+
+  /api/echo:
+    get:
+      summary: Echo endpoint (signed GET request)
+      description: |
+        Simple GET endpoint that echoes back request info if signature is valid.
+        Demonstrates signature verification for requests without body.
+      
+      parameters:
+        - name: Signature-Input
+          in: header
+          required: true
+          schema:
+            type: string
+          description: |
+            RFC9421 Signature-Input header. For GET requests, content-digest is omitted.
+            Format: sig1=("@method" "@path" "@authority");created=1696348800;keyid="shared-key";alg="hmac-sha256"
+          example: 'sig1=("@method" "@path" "@authority");created=1696348800;keyid="shared-key";alg="hmac-sha256"'
+        
+        - name: Signature
+          in: header
+          required: true
+          schema:
+            type: string
+          description: |
+            RFC9421 Signature header containing base64-encoded HMAC-SHA256 signature.
+          example: 'sig1=:abc123def456=:'
+
+      responses:
+        '200':
+          description: Signature verified, request echoed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "success"
+                  method:
+                    type: string
+                    example: "GET"
+                  path:
+                    type: string
+                    example: "/api/echo"
+                  verified_at:
+                    type: string
+                    format: date-time
+
+        '401':
+          description: Unauthorized - invalid or missing signature
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "error"
+                  message:
+                    type: string
+                    example: "Invalid signature"
+
+  /health:
+    get:
+      summary: Health check endpoint (no signature required)
+      description: |
+        Simple health check endpoint. Does NOT require signature verification.
+        Used to test if server is running.
+      
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "ok"
+                  timestamp:
+                    type: string
+                    format: date-time
+
+components:
+  securitySchemes:
+    RFC9421Signature:
+      type: apiKey
+      in: header
+      name: Signature
+      description: |
+        RFC9421 HTTP Message Signature authentication.
+        Requires both Signature and Signature-Input headers.
+
+security:
+  - RFC9421Signature: []

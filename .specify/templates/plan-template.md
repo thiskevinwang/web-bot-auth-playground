@@ -37,7 +37,7 @@
 **Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]  
 **Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]  
 **Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]  
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]  
+**Testing**: [e.g., manual testing, basic smoke tests, or N/A - testing not mandatory per constitution]  
 **Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
 **Project Type**: [single/web/mobile - determines source structure]  
 **Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]  
@@ -47,7 +47,24 @@
 ## Constitution Check
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+### I. Radical Simplicity Check
+- [ ] Can this be solved without new dependencies? (Prefer standard library)
+- [ ] Can this be flat instead of nested? (Avoid deep abstractions)
+- [ ] Is every file/class/function necessary? (Delete before adding)
+- [ ] Can you explain the approach in one sentence?
+
+### II. Modern Stack Check
+- [ ] Using latest stable language version? (e.g., Node 22+, Python 3.12+, Go 1.23+)
+- [ ] All dependencies at current versions? (No legacy compatibility)
+- [ ] Leveraging modern language features to reduce code?
+
+### III. Ship Fast Check
+- [ ] Is this the simplest thing that works? (Not the perfect thing)
+- [ ] Can we ship a working prototype in <3 days?
+- [ ] Are we deferring optimization until needed?
+- [ ] Is documentation minimal? (README only until needed)
+
+**Complexity Violations**: [If any checks fail, document justification below or simplify]
 
 ## Project Structure
 
@@ -74,13 +91,10 @@ specs/[###-feature]/
 src/
 ├── models/
 ├── services/
-├── cli/
 └── lib/
 
-tests/
-├── contract/
-├── integration/
-└── unit/
+tests/       # Optional - only if testing proves necessary
+└── smoke/
 
 # [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
 backend/
@@ -88,14 +102,14 @@ backend/
 │   ├── models/
 │   ├── services/
 │   └── api/
-└── tests/
+└── tests/   # Optional
 
 frontend/
 ├── src/
 │   ├── components/
 │   ├── pages/
 │   └── services/
-└── tests/
+└── tests/   # Optional
 
 # [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
 api/
@@ -142,16 +156,11 @@ directories captured above]
    - Use standard REST/GraphQL patterns
    - Output OpenAPI/GraphQL schema to `/contracts/`
 
-3. **Generate contract tests** from contracts:
-   - One test file per endpoint
-   - Assert request/response schemas
-   - Tests must fail (no implementation yet)
+3. **Generate quickstart scenarios** from user stories:
+   - Each story → manual test scenario
+   - Quickstart = story validation steps (manual execution acceptable)
 
-4. **Extract test scenarios** from user stories:
-   - Each story → integration test scenario
-   - Quickstart test = story validation steps
-
-5. **Update agent file incrementally** (O(1) operation):
+4. **Update agent file incrementally** (O(1) operation):
    - Run `.specify/scripts/bash/update-agent-context.sh copilot`
      **IMPORTANT**: Execute it exactly as specified above. Do not add or remove any arguments.
    - If exists: Add only NEW tech from current plan
@@ -160,7 +169,7 @@ directories captured above]
    - Keep under 150 lines for token efficiency
    - Output to repository root
 
-**Output**: data-model.md, /contracts/*, failing tests, quickstart.md, agent-specific file
+**Output**: data-model.md, /contracts/*, quickstart.md (manual test scenarios), agent-specific file
 
 ## Phase 2: Task Planning Approach
 *This section describes what the /tasks command will do - DO NOT execute during /plan*
@@ -168,17 +177,16 @@ directories captured above]
 **Task Generation Strategy**:
 - Load `.specify/templates/tasks-template.md` as base
 - Generate tasks from Phase 1 design docs (contracts, data model, quickstart)
-- Each contract → contract test task [P]
 - Each entity → model creation task [P] 
-- Each user story → integration test task
-- Implementation tasks to make tests pass
+- Each endpoint → implementation task
+- Each user story → quickstart scenario (manual test)
 
 **Ordering Strategy**:
-- TDD order: Tests before implementation 
+- Speed-first order: Core functionality before polish
 - Dependency order: Models before services before UI
 - Mark [P] for parallel execution (independent files)
 
-**Estimated Output**: 25-30 numbered, ordered tasks in tasks.md
+**Estimated Output**: 15-20 numbered, ordered tasks in tasks.md
 
 **IMPORTANT**: This phase is executed by the /tasks command, NOT by /plan
 
@@ -187,7 +195,7 @@ directories captured above]
 
 **Phase 3**: Task execution (/tasks command creates tasks.md)  
 **Phase 4**: Implementation (execute tasks.md following constitutional principles)  
-**Phase 5**: Validation (run tests, execute quickstart.md, performance validation)
+**Phase 5**: Validation (manual testing via quickstart.md, performance checks if needed)
 
 ## Complexity Tracking
 *Fill ONLY if Constitution Check has violations that must be justified*
@@ -216,4 +224,4 @@ directories captured above]
 - [ ] Complexity deviations documented
 
 ---
-*Based on Constitution v2.1.1 - See `/memory/constitution.md`*
+*Based on Constitution v1.0.0 - See `.specify/memory/constitution.md`*

@@ -1,50 +1,122 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report:
+Version: 0.0.0 → 1.0.0
+Modified Principles: N/A (initial constitution)
+Added Sections:
+  - Core Principles (3 principles: Radical Simplicity, Modern Stack, Ship Fast)
+  - Technology Constraints
+  - Development Workflow
+  - Governance
+Removed Sections: N/A
+Templates Requiring Updates:
+  ✅ plan-template.md - Constitution Check section updated, TDD requirements removed, testing made optional
+  ✅ spec-template.md - Simplified requirements, removed test-first mandate, aligned with speed-first philosophy
+  ✅ tasks-template.md - TDD phase removed, test tasks eliminated, focus on shipping working code
+  ✅ agent-file-template.md - No changes required (generic template)
+Follow-up TODOs: None
+-->
+
+# Web Bot Auth Playground Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Radical Simplicity (NON-NEGOTIABLE)
+Every line of code MUST justify its existence. Delete before you add. Complexity is technical debt.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+**Rules:**
+- Prefer standard library over dependencies
+- Prefer flat structures over nested abstractions
+- Prefer duplication over wrong abstraction
+- Delete unused code immediately - no "just in case"
+- If you can't explain it in one sentence, it's too complex
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+**Rationale:** Simple code ships fast, breaks less, and is trivial to change. Every abstraction, dependency, and pattern adds cognitive load that slows future development. This project prioritizes velocity over theoretical elegance.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Modern Stack (NON-NEGOTIABLE)
+Use the latest stable versions of languages, frameworks, and tools. No legacy compatibility.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+**Rules:**
+- MUST use current LTS or latest stable release (e.g., Node 22+, Python 3.12+, Go 1.23+)
+- MUST update dependencies quarterly - no exceptions
+- MUST adopt new language features that reduce boilerplate
+- No polyfills, no backward compatibility shims
+- Delete deprecated API usage within 1 sprint of deprecation notice
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+**Rationale:** Modern tools have better performance, security, and developer experience. Legacy compatibility creates complexity and slows iteration. This project targets current environments only.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Ship Fast
+Bias toward action. Prototypes over plans. Iteration over perfection.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+**Rules:**
+- Working code beats perfect design - ship first, refactor second
+- Feature flags over delayed releases
+- Manual steps acceptable if automation takes >2 hours
+- Documentation optional until second external user
+- Performance optimization deferred until measurable bottleneck
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+**Rationale:** Speed compounds. Early releases generate feedback that prevents building the wrong thing. Perfect code for unused features is waste. This project values learning cycles over upfront correctness.
+
+## Technology Constraints
+
+**Required Stack:**
+- Languages: Latest stable versions only (as per Principle II)
+- Package managers: Native tools preferred (npm/pnpm, pip/uv, cargo, go mod)
+- Runtime: Target current LTS or latest stable - no cross-version support
+
+**Forbidden:**
+- Build tools requiring configuration >50 lines
+- Custom DSLs or code generation (except protocol buffers/OpenAPI if essential)
+- Frameworks with magic or hidden control flow
+- ORM query builders - prefer raw SQL or simple query functions
+
+**Exceptions:** Security or compliance requirements override these constraints - document justification.
+
+## Development Workflow
+
+**Code Review Focus:**
+1. Simplicity check: Can this be deleted or simplified?
+2. Modernity check: Using latest APIs/patterns?
+3. Speed check: Does this unblock the next feature?
+
+**Testing Philosophy:**
+- Testing is NOT mandatory - ship first, test if issues emerge
+- Smoke tests acceptable (does it start? does it crash?)
+- Manual testing preferred over test infrastructure
+- E2E tests only for critical user paths, if any
+- Test code follows same simplicity rules as production code
+
+**Deployment:**
+- Deploy on every commit to main (CI/CD preferred but not required)
+- Rollback strategy: git revert + redeploy
+- Monitoring: Errors logged, metrics optional
+
+**Documentation:**
+- README with quick start required
+- API docs: optional until external users
+- Architecture diagrams: only if system >5 services
+- Code comments: only for non-obvious "why", never "what"
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+**Authority:** This constitution supersedes all other practices, style guides, and conventions. When in conflict, constitution wins.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Amendment Process:**
+1. Propose change with rationale and impact analysis
+2. Update version (MAJOR for principle changes, MINOR for additions, PATCH for clarifications)
+3. Update all dependent templates in single commit
+4. Announce breaking changes if principle removed/weakened
+
+**Compliance:**
+- All specs, plans, and tasks MUST reference relevant principles
+- Code reviews MUST verify constitutional alignment
+- Violations allowed only with explicit documented justification
+- Repeated violations trigger architecture review
+
+**Versioning:** MAJOR.MINOR.PATCH semantic versioning
+- MAJOR: Principle removed, redefined, or contradicted
+- MINOR: New principle added or section expanded
+- PATCH: Clarifications, typo fixes, non-semantic edits
+
+**Review Cycle:** Constitution reviewed quarterly or when 3+ violations accumulate
+
+**Version**: 1.0.0 | **Ratified**: 2025-10-03 | **Last Amended**: 2025-10-03
