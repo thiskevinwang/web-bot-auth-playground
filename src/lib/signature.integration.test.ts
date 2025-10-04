@@ -69,7 +69,7 @@ async function sendSignedRequest(
   // Build request headers
   const requestHeaders: Record<string, string> = {
     "Signature-Input": signatureHeaders["signature-input"],
-    "Signature": signatureHeaders.signature,
+    Signature: signatureHeaders.signature,
   };
 
   if (contentDigest) {
@@ -95,7 +95,7 @@ beforeAll(async () => {
     port: TEST_PORT,
     async fetch(request) {
       const url = new URL(request.url);
-      
+
       // Health endpoint (no signature required)
       if (url.pathname === "/health" && request.method === "GET") {
         return Response.json({
@@ -110,15 +110,22 @@ beforeAll(async () => {
 
       if (!signatureHeader || !signatureInputHeader) {
         return Response.json(
-          { status: "error", message: "Missing Signature or Signature-Input header" },
+          {
+            status: "error",
+            message: "Missing Signature or Signature-Input header",
+          },
           { status: 401 }
         );
       }
 
       // Simple verification (using the signature library)
       try {
-        const { parseSignatureInput, parseSignature, buildSignatureBase, verifySignature } = 
-          await import("./signature");
+        const {
+          parseSignatureInput,
+          parseSignature,
+          buildSignatureBase,
+          verifySignature,
+        } = await import("./signature");
 
         const signatureInput = parseSignatureInput(signatureInputHeader);
         const receivedSignature = parseSignature(signatureHeader);
@@ -140,7 +147,11 @@ beforeAll(async () => {
         );
 
         // Verify signature
-        const isValid = verifySignature(signatureBase, receivedSignature, TEST_SECRET);
+        const isValid = verifySignature(
+          signatureBase,
+          receivedSignature,
+          TEST_SECRET
+        );
 
         if (!isValid) {
           return Response.json(
@@ -173,7 +184,10 @@ beforeAll(async () => {
         );
       } catch (error) {
         return Response.json(
-          { status: "error", message: error instanceof Error ? error.message : "Unknown error" },
+          {
+            status: "error",
+            message: error instanceof Error ? error.message : "Unknown error",
+          },
           { status: 401 }
         );
       }
@@ -227,8 +241,9 @@ describe("HTTP Integration Tests", () => {
     test("should reject GET request with invalid signature", async () => {
       const response = await fetch(`${BASE_URL}/api/echo`, {
         headers: {
-          "Signature-Input": 'sig1=("@method");created=1696348800;keyid="shared-key";alg="hmac-sha256"',
-          "Signature": "sig1=:INVALID_SIGNATURE==:",
+          "Signature-Input":
+            'sig1=("@method");created=1696348800;keyid="shared-key";alg="hmac-sha256"',
+          Signature: "sig1=:INVALID_SIGNATURE==:",
         },
       });
       const data = await response.json();
@@ -261,10 +276,10 @@ describe("HTTP Integration Tests", () => {
     });
 
     test("should verify signed POST with unicode content", async () => {
-      const body = JSON.stringify({ 
-        emoji: "🚀", 
+      const body = JSON.stringify({
+        emoji: "🚀",
         japanese: "日本語",
-        arabic: "مرحبا" 
+        arabic: "مرحبا",
       });
       const response = await sendSignedRequest("POST", "/api/verify", body);
       const data = await response.json();
@@ -287,15 +302,19 @@ describe("HTTP Integration Tests", () => {
 
     test("should reject POST with tampered body", async () => {
       const originalBody = JSON.stringify({ amount: 100 });
-      
+
       // Sign with original body
-      const response = await sendSignedRequest("POST", "/api/verify", originalBody);
+      const response = await sendSignedRequest(
+        "POST",
+        "/api/verify",
+        originalBody
+      );
       expect(response.status).toBe(200);
 
       // Try to send with tampered body but same signature
       const url = new URL("/api/verify", BASE_URL);
       const authority = `localhost:${TEST_PORT}`;
-      
+
       // Create signature for original body
       const signatureInput: SignatureInput = {
         keyid: "shared-key",
@@ -314,7 +333,10 @@ describe("HTTP Integration Tests", () => {
         signatureInput
       );
       const signature = signRequest(signatureBase, TEST_SECRET);
-      const signatureHeaders = formatSignatureHeaders(signatureInput, signature);
+      const signatureHeaders = formatSignatureHeaders(
+        signatureInput,
+        signature
+      );
 
       // Send with tampered body but original signature
       const tamperedBody = JSON.stringify({ amount: 999 });
@@ -323,7 +345,7 @@ describe("HTTP Integration Tests", () => {
         headers: {
           "Content-Type": "application/json",
           "Signature-Input": signatureHeaders["signature-input"],
-          "Signature": signatureHeaders.signature,
+          Signature: signatureHeaders.signature,
           "Content-Digest": originalDigest, // Original digest, not matching new body
         },
         body: tamperedBody,
@@ -351,7 +373,7 @@ describe("HTTP Integration Tests", () => {
       // Test that different paths produce different signatures
       const response1 = await sendSignedRequest("GET", "/api/echo");
       const response2 = await sendSignedRequest("POST", "/api/verify", "{}");
-      
+
       expect(response1.status).toBe(200);
       expect(response2.status).toBe(200);
     });
@@ -359,7 +381,7 @@ describe("HTTP Integration Tests", () => {
     test("should reject requests with expired timestamps", async () => {
       const url = new URL("/api/echo", BASE_URL);
       const authority = `localhost:${TEST_PORT}`;
-      
+
       // Create signature with very old timestamp (2 minutes ago)
       const oldTimestamp = Math.floor(Date.now() / 1000) - 120;
       const signatureInput: SignatureInput = {
@@ -378,13 +400,16 @@ describe("HTTP Integration Tests", () => {
         signatureInput
       );
       const signature = signRequest(signatureBase, TEST_SECRET);
-      const signatureHeaders = formatSignatureHeaders(signatureInput, signature);
+      const signatureHeaders = formatSignatureHeaders(
+        signatureInput,
+        signature
+      );
 
       const response = await fetch(url.toString(), {
         method: "GET",
         headers: {
           "Signature-Input": signatureHeaders["signature-input"],
-          "Signature": signatureHeaders.signature,
+          Signature: signatureHeaders.signature,
         },
       });
 
@@ -401,7 +426,7 @@ describe("HTTP Integration Tests", () => {
       );
 
       const responses = await Promise.all(requests);
-      
+
       // All should succeed
       responses.forEach((response) => {
         expect(response.status).toBe(200);
@@ -417,7 +442,7 @@ describe("HTTP Integration Tests", () => {
         })),
       };
       const body = JSON.stringify(largeObject);
-      
+
       const response = await sendSignedRequest("POST", "/api/verify", body);
       const data = await response.json();
 
@@ -431,7 +456,7 @@ describe("HTTP Integration Tests", () => {
       const wrongSecret = Buffer.from("00".repeat(32), "hex");
       const url = new URL("/api/echo", BASE_URL);
       const authority = `localhost:${TEST_PORT}`;
-      
+
       const signatureInput: SignatureInput = {
         keyid: "shared-key",
         algorithm: "hmac-sha256",
@@ -447,16 +472,19 @@ describe("HTTP Integration Tests", () => {
         headers,
         signatureInput
       );
-      
+
       // Sign with wrong secret
       const signature = signRequest(signatureBase, wrongSecret);
-      const signatureHeaders = formatSignatureHeaders(signatureInput, signature);
+      const signatureHeaders = formatSignatureHeaders(
+        signatureInput,
+        signature
+      );
 
       const response = await fetch(url.toString(), {
         method: "GET",
         headers: {
           "Signature-Input": signatureHeaders["signature-input"],
-          "Signature": signatureHeaders.signature,
+          Signature: signatureHeaders.signature,
         },
       });
 
@@ -470,7 +498,7 @@ describe("HTTP Integration Tests", () => {
         method: "GET",
         headers: {
           "Signature-Input": "malformed-header",
-          "Signature": "sig1=:test==:",
+          Signature: "sig1=:test==:",
         },
       });
 
@@ -482,7 +510,7 @@ describe("HTTP Integration Tests", () => {
     test("should reject request with modified method", async () => {
       const url = new URL("/api/echo", BASE_URL);
       const authority = `localhost:${TEST_PORT}`;
-      
+
       // Sign as GET request
       const signatureInput: SignatureInput = {
         keyid: "shared-key",
@@ -500,14 +528,17 @@ describe("HTTP Integration Tests", () => {
         signatureInput
       );
       const signature = signRequest(signatureBase, TEST_SECRET);
-      const signatureHeaders = formatSignatureHeaders(signatureInput, signature);
+      const signatureHeaders = formatSignatureHeaders(
+        signatureInput,
+        signature
+      );
 
       // Send as POST (different method)
       const response = await fetch(url.toString(), {
         method: "POST",
         headers: {
           "Signature-Input": signatureHeaders["signature-input"],
-          "Signature": signatureHeaders.signature,
+          Signature: signatureHeaders.signature,
         },
       });
 
@@ -519,7 +550,7 @@ describe("HTTP Integration Tests", () => {
     test("should reject request with modified path", async () => {
       const url = new URL("/api/different-path", BASE_URL);
       const authority = `localhost:${TEST_PORT}`;
-      
+
       // Sign for /api/echo
       const signatureInput: SignatureInput = {
         keyid: "shared-key",
@@ -537,14 +568,17 @@ describe("HTTP Integration Tests", () => {
         signatureInput
       );
       const signature = signRequest(signatureBase, TEST_SECRET);
-      const signatureHeaders = formatSignatureHeaders(signatureInput, signature);
+      const signatureHeaders = formatSignatureHeaders(
+        signatureInput,
+        signature
+      );
 
       // Send to different path
       const response = await fetch(url.toString(), {
         method: "GET",
         headers: {
           "Signature-Input": signatureHeaders["signature-input"],
-          "Signature": signatureHeaders.signature,
+          Signature: signatureHeaders.signature,
         },
       });
 

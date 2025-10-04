@@ -22,18 +22,20 @@ export interface SignatureInput {
  */
 export function parseSignatureInput(header: string): SignatureInput {
   // Extract the part after "sig1="
-  const match = header.match(/sig1=\(([^)]+)\);created=(\d+);keyid="([^"]+)";alg="([^"]+)"/);
-  
+  const match = header.match(
+    /sig1=\(([^)]+)\);created=(\d+);keyid="([^"]+)";alg="([^"]+)"/
+  );
+
   if (!match) {
     throw new Error("Malformed Signature-Input header");
   }
 
   const [, componentsStr, createdStr, keyid, algorithm] = match;
-  
+
   // Parse covered components: "@method" "@path" "@authority" "content-digest"
   const coveredComponents = componentsStr
     .split('" "')
-    .map(c => c.replace(/"/g, ''));
+    .map((c) => c.replace(/"/g, ""));
 
   return {
     keyid,
@@ -49,7 +51,7 @@ export function parseSignatureInput(header: string): SignatureInput {
  */
 export function parseSignature(header: string): string {
   const match = header.match(/sig1=:([^:]+):/);
-  
+
   if (!match) {
     throw new Error("Malformed Signature header");
   }
@@ -94,7 +96,9 @@ export function buildSignatureBase(
   }
 
   // Add @signature-params as final line
-  const componentsStr = signatureInput.coveredComponents.map(c => `"${c}"`).join(" ");
+  const componentsStr = signatureInput.coveredComponents
+    .map((c) => `"${c}"`)
+    .join(" ");
   const paramsLine = `"@signature-params": (${componentsStr});created=${signatureInput.created};keyid="${signatureInput.keyid}";alg="${signatureInput.algorithm}"`;
   lines.push(paramsLine);
 
@@ -144,7 +148,9 @@ export function formatSignatureHeaders(
   signatureBase64: string
 ): { "signature-input": string; signature: string } {
   // Format covered components: ("@method" "@path" "@authority" "content-digest")
-  const componentsStr = signatureInput.coveredComponents.map(c => `"${c}"`).join(" ");
+  const componentsStr = signatureInput.coveredComponents
+    .map((c) => `"${c}"`)
+    .join(" ");
 
   // Signature-Input header
   const signatureInputHeader = `sig1=(${componentsStr});created=${signatureInput.created};keyid="${signatureInput.keyid}";alg="${signatureInput.algorithm}"`;

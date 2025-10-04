@@ -53,10 +53,16 @@ function parseArgs(): {
   }
 
   if (!url) {
-    console.error("Usage: bun run src/client.ts --method <GET|POST> --url <url> [--body <json>] [--verbose]");
+    console.error(
+      "Usage: bun run src/client.ts --method <GET|POST> --url <url> [--body <json>] [--verbose]"
+    );
     console.error("\nExamples:");
-    console.error("  bun run src/client.ts --method GET --url http://localhost:3000/api/echo");
-    console.error('  bun run src/client.ts --method POST --url http://localhost:3000/api/verify --body \'{"message":"test"}\'');
+    console.error(
+      "  bun run src/client.ts --method GET --url http://localhost:3000/api/echo"
+    );
+    console.error(
+      '  bun run src/client.ts --method POST --url http://localhost:3000/api/verify --body \'{"message":"test"}\''
+    );
     process.exit(1);
   }
 
@@ -113,7 +119,10 @@ async function sendSignedRequest(
     const signatureBase64 = signRequest(signatureBase, secret);
 
     // Format signature headers
-    const signatureHeaders = formatSignatureHeaders(signatureInput, signatureBase64);
+    const signatureHeaders = formatSignatureHeaders(
+      signatureInput,
+      signatureBase64
+    );
 
     // Build request headers
     const requestHeaders: Record<string, string> = {

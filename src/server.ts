@@ -26,14 +26,20 @@ const secret = Buffer.from(HMAC_SECRET, "hex");
  * Verify HTTP Message Signature
  * Returns { valid: boolean, error?: string }
  */
-function verifyRequestSignature(req: Request): { valid: boolean; error?: string } {
+function verifyRequestSignature(req: Request): {
+  valid: boolean;
+  error?: string;
+} {
   try {
     // Extract signature headers
     const signatureInputHeader = req.headers.get("signature-input");
     const signatureHeader = req.headers.get("signature");
 
     if (!signatureInputHeader || !signatureHeader) {
-      return { valid: false, error: "Missing Signature or Signature-Input header" };
+      return {
+        valid: false,
+        error: "Missing Signature or Signature-Input header",
+      };
     }
 
     // Parse headers
@@ -73,7 +79,10 @@ function verifyRequestSignature(req: Request): { valid: boolean; error?: string 
   } catch (error) {
     return {
       valid: false,
-      error: error instanceof Error ? error.message : "Signature verification failed",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Signature verification failed",
     };
   }
 }
@@ -106,7 +115,9 @@ const server = Bun.serve({
         const verification = verifyRequestSignature(req);
 
         if (!verification.valid) {
-          console.error(`[ERROR] POST /api/verify - Signature verification: FAILED - ${verification.error}`);
+          console.error(
+            `[ERROR] POST /api/verify - Signature verification: FAILED - ${verification.error}`
+          );
           return new Response(
             JSON.stringify({
               status: "error",
@@ -122,7 +133,9 @@ const server = Bun.serve({
         // Parse request body
         const body = await req.json();
 
-        console.log(`[INFO] POST /api/verify - Signature verification: SUCCESS`);
+        console.log(
+          `[INFO] POST /api/verify - Signature verification: SUCCESS`
+        );
 
         return new Response(
           JSON.stringify({
@@ -143,7 +156,9 @@ const server = Bun.serve({
         const verification = verifyRequestSignature(req);
 
         if (!verification.valid) {
-          console.error(`[ERROR] GET /api/echo - Signature verification: FAILED - ${verification.error}`);
+          console.error(
+            `[ERROR] GET /api/echo - Signature verification: FAILED - ${verification.error}`
+          );
           return new Response(
             JSON.stringify({
               status: "error",
