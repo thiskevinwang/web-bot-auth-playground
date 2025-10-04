@@ -142,14 +142,21 @@ Run the automated test suite using Bun's built-in test runner:
 bun test
 ```
 
-The test suite includes 29 tests covering:
+The test suite includes **47 tests** across 2 files:
+
+**Unit Tests** (`src/lib/signature.test.ts` - 29 tests):
 - **Parser tests**: Signature-Input and Signature header parsing
 - **Signature base generation**: Canonical format, component handling, edge cases
 - **Cryptographic operations**: HMAC-SHA256 signing and verification
 - **Content digest**: SHA-256 hashing with unicode support
 - **Header formatting**: Output format validation
 - **End-to-end workflows**: Complete request signing and verification cycles
-- **Security validation**: Tamper detection, secret validation
+
+**Integration Tests** (`src/lib/signature.integration.test.ts` - 18 tests):
+- **HTTP endpoints**: GET /health, GET /api/echo, POST /api/verify
+- **Security validation**: Wrong secrets, tampered bodies, modified requests
+- **Edge cases**: Concurrent requests, large payloads, sequential requests
+- **Error handling**: Missing signatures, malformed headers
 
 All tests use zero external dependencies (Bun's built-in test framework only).
 
