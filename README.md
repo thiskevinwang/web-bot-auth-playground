@@ -134,6 +134,27 @@ bun run client --method GET \
 
 ## Testing
 
+### Unit Tests
+
+Run the automated test suite using Bun's built-in test runner:
+
+```bash
+bun test
+```
+
+The test suite includes 29 tests covering:
+- **Parser tests**: Signature-Input and Signature header parsing
+- **Signature base generation**: Canonical format, component handling, edge cases
+- **Cryptographic operations**: HMAC-SHA256 signing and verification
+- **Content digest**: SHA-256 hashing with unicode support
+- **Header formatting**: Output format validation
+- **End-to-end workflows**: Complete request signing and verification cycles
+- **Security validation**: Tamper detection, secret validation
+
+All tests use zero external dependencies (Bun's built-in test framework only).
+
+### Manual Testing
+
 See [specs/001-build-a-simple/quickstart.md](specs/001-build-a-simple/quickstart.md) for detailed manual testing scenarios including:
 
 - Valid signed requests (GET/POST)

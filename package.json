@@ -4,7 +4,8 @@
   "description": "RFC9421 HTTP Message Signatures implementation with Bun - zero dependencies, HMAC-SHA256 signing and verification",
   "scripts": {
     "server": "bun run src/server.ts",
-    "client": "bun run src/client.ts"
+    "client": "bun run src/client.ts",
+    "test": "bun test"
   },
   "type": "module",
   "devDependencies": {
