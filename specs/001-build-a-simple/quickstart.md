@@ -206,7 +206,7 @@
 **Steps**:
 1. Run client with verbose logging:
    ```bash
-   bun run src/client.ts --method POST --url http://localhost:3000/api/verify --body '{"message":"timestamp test"}' --verbose
+   bun run src/client.ts --method POST --url http://localhost:3000/api/verify --body '{"message":"timestamp test"}'
    ```
 2. Observe `created` timestamp in Signature-Input header
 3. Verify timestamp is current Unix time (within a few seconds)

@@ -64,6 +64,12 @@
 - [ ] Are we deferring optimization until needed?
 - [ ] Is documentation minimal? (README only until needed)
 
+### IV. Lightweight Integration Testing Check (MEDIUM PRIORITY)
+- [ ] Are critical HTTP flows identified for integration testing?
+- [ ] Can integration tests be single-file and run in <5 seconds?
+- [ ] Are we using real HTTP client/server (not mocks) for signature flows?
+- [ ] Are integration tests deferred until after initial ship? (Ship first, test second)
+
 **Complexity Violations**: [If any checks fail, document justification below or simplify]
 
 ## Project Structure

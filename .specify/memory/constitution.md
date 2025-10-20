@@ -1,19 +1,19 @@
 <!--
 Sync Impact Report:
-Version: 0.0.0 → 1.0.0
-Modified Principles: N/A (initial constitution)
+Version: 1.0.0 → 1.1.0
+Modified Principles: None
 Added Sections:
-  - Core Principles (3 principles: Radical Simplicity, Modern Stack, Ship Fast)
-  - Technology Constraints
-  - Development Workflow
-  - Governance
-Removed Sections: N/A
+  - Principle IV: Lightweight Integration Testing (medium priority)
+  - Updated Testing Philosophy in Development Workflow
+  - Updated Constitution Check in plan-template.md to include integration testing check
+Removed Sections: None
 Templates Requiring Updates:
-  ✅ plan-template.md - Constitution Check section updated, TDD requirements removed, testing made optional
-  ✅ spec-template.md - Simplified requirements, removed test-first mandate, aligned with speed-first philosophy
-  ✅ tasks-template.md - TDD phase removed, test tasks eliminated, focus on shipping working code
-  ✅ agent-file-template.md - No changes required (generic template)
-Follow-up TODOs: None
+  ✅ plan-template.md - Added Principle IV integration testing check
+  ✅ tasks-template.md - Added optional integration test task phase
+  ⚠️ spec-template.md - No changes required (testing remains optional)
+Follow-up TODOs:
+  - Consider adding HTTP integration test examples to quickstart.md
+  - Update existing features to add integration tests as needed
 -->
 
 # Web Bot Auth Playground Constitution
@@ -56,6 +56,20 @@ Bias toward action. Prototypes over plans. Iteration over perfection.
 
 **Rationale:** Speed compounds. Early releases generate feedback that prevents building the wrong thing. Perfect code for unused features is waste. This project values learning cycles over upfront correctness.
 
+### IV. Lightweight Integration Testing (MEDIUM PRIORITY)
+HTTP-based integration tests SHOULD be added for critical flows to catch regressions without slowing development.
+
+**Rules:**
+- Integration tests SHOULD cover end-to-end HTTP request/response flows
+- Use actual HTTP client/server (not mocks) to test signature generation and verification
+- Keep tests simple: single-file test suites preferred over complex frameworks
+- Test critical paths only (authentication, signature verification, key scenarios)
+- Tests run via simple command (e.g., `bun test`) without complex setup
+- Tests MUST be fast (<5 seconds total suite runtime)
+- Integration tests supplement, not replace, manual testing via quickstart
+
+**Rationale:** HTTP message signatures are integration-heavy (client signs, server verifies). Pure unit tests miss the integration layer where most bugs occur. Lightweight integration tests catch breaking changes in the signature flow without the overhead of full E2E test infrastructure. This is a medium priority—ship working code first, then add tests to prevent regressions.
+
 ## Technology Constraints
 
 **Required Stack:**
@@ -80,10 +94,13 @@ Bias toward action. Prototypes over plans. Iteration over perfection.
 
 **Testing Philosophy:**
 - Testing is NOT mandatory - ship first, test if issues emerge
+- Lightweight HTTP integration tests SHOULD be added for critical flows (per Principle IV)
+- Integration tests use real HTTP client/server, not mocks
 - Smoke tests acceptable (does it start? does it crash?)
-- Manual testing preferred over test infrastructure
+- Manual testing via quickstart preferred for initial validation
 - E2E tests only for critical user paths, if any
 - Test code follows same simplicity rules as production code
+- Total test suite MUST run in <5 seconds
 
 **Deployment:**
 - Deploy on every commit to main (CI/CD preferred but not required)
@@ -119,4 +136,4 @@ Bias toward action. Prototypes over plans. Iteration over perfection.
 
 **Review Cycle:** Constitution reviewed quarterly or when 3+ violations accumulate
 
-**Version**: 1.0.0 | **Ratified**: 2025-10-03 | **Last Amended**: 2025-10-03
+**Version**: 1.1.0 | **Ratified**: 2025-10-03 | **Last Amended**: 2025-10-03

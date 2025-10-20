@@ -118,7 +118,7 @@ These scenarios validate the Ed25519 signing implementation. Execute them in ord
 
 2. **Send signed GET request**:
    ```bash
-   bun run client --method GET --url http://localhost:3000/api/echo --verbose
+   bun run client --method GET --url http://localhost:3000/api/echo
    ```
 
 3. **Verify output shows**:
@@ -163,7 +163,6 @@ Response: 200 OK
    bun run client --method POST \
      --url http://localhost:3000/api/verify \
      --body '{"message":"Hello, Ed25519!","test":true}' \
-     --verbose
    ```
 
 2. **Verify output shows**:
@@ -349,7 +348,6 @@ ED25519_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEI...\n----
 
 **Solution**:
 - Verify client's public key matches server's ED25519_PUBLIC_KEY
-- Use `--verbose` flag to inspect signature base string
 - Check that both client and server include same covered components
 
 ### Issue: "Unsupported algorithm"

@@ -6,7 +6,8 @@
     "server": "bun run src/server.ts",
     "client": "bun run src/client.ts",
     "generate-keys": "bun run scripts/generate-keys.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "test:integration": "bun test tests/integration/"
   },
   "type": "module",
   "devDependencies": {

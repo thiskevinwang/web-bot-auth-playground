@@ -59,11 +59,17 @@
 - [ ] T012 Request/response logging
 - [ ] T013 CORS and security headers
 
-## Phase 3.4: Polish (Optional - ship before perfecting)
-- [ ] T014 Remove duplication
-- [ ] T015 [P] Basic documentation in README (if needed)
-- [ ] T016 Manual smoke testing via quickstart.md
-- [ ] T017 Performance check (only if critical)
+## Phase 3.4: Integration Testing (Optional - medium priority per Principle IV)
+- [ ] T014 [P] Create integration test file for critical HTTP flows
+- [ ] T015 Add signature generation and verification integration test
+- [ ] T016 Add error case integration tests (invalid signature, missing headers)
+- [ ] T017 Verify test suite runs in <5 seconds
+
+## Phase 3.5: Polish (Optional - ship before perfecting)
+- [ ] T018 Remove duplication
+- [ ] T019 [P] Basic documentation in README (if needed)
+- [ ] T020 Manual smoke testing via quickstart.md
+- [ ] T021 Performance check (only if critical)
 
 ## Dependencies
 - T004 blocks T005, T010 (model needed for service)

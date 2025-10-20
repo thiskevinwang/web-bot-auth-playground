@@ -356,7 +356,7 @@ bun run server
 
 ```bash
 # Client loads Ed25519 private key for signing
-bun run client --method GET --url http://localhost:3000/api/echo --verbose
+bun run client --method GET --url http://localhost:3000/api/echo
 ```
 ```
 
